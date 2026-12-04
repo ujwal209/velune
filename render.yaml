@@ -1,0 +1,33 @@
+services:
+  - type: web
+    name: velune-api
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    buildFilter:
+      paths:
+        - backend/**
+        - frontend/public/images/**
+        - .dockerignore
+        - render.yaml
+    disk:
+      name: velune-store
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: STORE_DB_PATH
+        value: /var/data/store.sqlite3
+      - key: MONGODB_URI
+        sync: false
+      - key: DB_NAME
+        sync: false
+      - key: AUTH_SECRET
+        sync: false
+      - key: MAIL_RELAY_URL
+        sync: false
+      - key: MAIL_RELAY_KEY
+        sync: false
+      - key: PUBLIC_STORE_URL
+        sync: false
