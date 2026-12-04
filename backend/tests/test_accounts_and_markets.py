@@ -15,11 +15,34 @@ from openpyxl import load_workbook
 
 import auth
 import main
+import receipt_images
 from seed_admin import seed_owner
 
 EMAIL = "shopper@example.com"
 PASSWORD = "Dawn gardens 38! paper"
 NEW_PASSWORD = "Midnight petals 62! oak"
+
+
+class ReceiptImageTests(TestCase):
+    def test_missing_local_image_uses_storefront_in_a_backend_only_deploy(self):
+        temporary = self.enterContext(TemporaryDirectory())
+        self.enterContext(patch.object(receipt_images, "LOCAL_IMAGES", Path(temporary)))
+        self.enterContext(patch.dict(os.environ, {"PUBLIC_STORE_URL": "https://shop.example.com"}))
+        with patch.object(receipt_images, "remote_image", return_value=b"thumbnail") as fetch:
+            images = receipt_images.receipt_thumbnails([
+                {"image": "/images/shirt.jpg"},
+                {"image": "/images/shirt.jpg"},
+                {"image": "/images/../private.jpg"},
+            ])
+        self.assertEqual(images, {"/images/shirt.jpg": b"thumbnail"})
+        fetch.assert_called_once_with("https://shop.example.com/images/shirt.jpg")
+
+    def test_local_image_is_used_without_contacting_storefront(self):
+        self.enterContext(patch.dict(os.environ, {"PUBLIC_STORE_URL": "https://shop.example.com"}))
+        with patch.object(receipt_images, "remote_image") as fetch:
+            images = receipt_images.receipt_thumbnails([{"image": "/images/shirt.jpg"}])
+        self.assertTrue(images["/images/shirt.jpg"].startswith(b"\xff\xd8"))
+        fetch.assert_not_called()
 
 
 class StoreTests(TestCase):

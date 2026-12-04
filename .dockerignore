@@ -5,7 +5,3 @@
 !backend/*.tsv
 !backend/pyproject.toml
 !backend/uv.lock
-!frontend/
-!frontend/public/
-!frontend/public/images/
-!frontend/public/images/**

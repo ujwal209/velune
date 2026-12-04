@@ -7,6 +7,8 @@ from urllib.parse import urlsplit
 import httpx
 from PIL import Image, ImageOps, UnidentifiedImageError
 
+from mail_templates import store_url
+
 LOCAL_IMAGES = Path(__file__).resolve().parent.parent / "frontend" / "public" / "images"
 MAX_BYTES = 700_000
 IMAGE_POOL = ThreadPoolExecutor(max_workers=8, thread_name_prefix="receipt-thumb")
@@ -39,6 +41,7 @@ def remote_image(url):
 
 def receipt_thumbnails(items):
     photos, pending = {}, {}
+    storefront = store_url() if os.getenv("PUBLIC_STORE_URL", "").strip() else None
     cloud = os.getenv("CLOUDINARY_CLOUD_NAME", "").strip()
     upload_prefix = f"/{cloud}/image/upload/"
     for url in {item["image"] for item in items if item.get("image")}:
@@ -48,6 +51,9 @@ def receipt_thumbnails(items):
             if filename and "/" not in filename and "\\" not in filename and filename not in {".", ".."}:
                 try:
                     photos[url] = encode_thumbnail(LOCAL_IMAGES / filename)
+                except FileNotFoundError:
+                    if storefront:
+                        pending[IMAGE_POOL.submit(remote_image, storefront + parsed.path)] = url
                 except (OSError, ValueError, Image.DecompressionBombError):
                     continue
         elif cloud and parsed.scheme == "https" and parsed.netloc == "res.cloudinary.com" and parsed.path.startswith(upload_prefix):

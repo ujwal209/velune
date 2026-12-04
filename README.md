@@ -33,8 +33,9 @@ The frontend connects to FastAPI through server functions. To use a different AP
 The GitHub repository contains both applications. Configure each host from the same `main` branch.
 
 1. In Render, create a Blueprint from the repository root using `render.yaml`. It builds the FastAPI container with uv, serves `/api/health`, and attaches a paid persistent disk for catalog, inventory, order, and email queue data. Enter the database, auth, and relay settings when prompted. Add Cloudinary, Geoapify, and Groq settings from `backend/.env.example` if using those features. Allowlist the Render service's outbound IP ranges in MongoDB Atlas.
+   For a service created manually, leave Render’s Root Directory blank, use `./backend/Dockerfile` for Dockerfile Path, and set Docker Build Context to `.`.
 2. In Vercel, import the same repository, select `frontend` as the Root Directory, and use Node.js 24 and the TanStack Start framework preset. Set the server-only `API_BASE_URL` to the HTTPS URL from Render. The frontend builds with pnpm and Nitro to support SSR and server functions.
-3. Set `PUBLIC_STORE_URL` in Render to the final Vercel storefront URL or its custom domain. Configure `ADMIN_HOST` in Vercel only if using a dedicated admin hostname attached to that project.
+3. Set `PUBLIC_STORE_URL` in Render to the final Vercel storefront URL or its custom domain. Receipt PDFs use this address to load catalog images hosted on the storefront. Configure `ADMIN_HOST` in Vercel only if using a dedicated admin hostname attached to that project.
 4. Verify the Render health endpoint, the storefront, and admin sign-in on the deployed URLs. Use the same MongoDB database and auth secret to retain existing accounts and sessions. Render creates a fresh SQLite store unless you separately migrate the existing database onto the persistent disk.
 
 Enter real values in the hosting dashboards. The repository contains example environment files only.
