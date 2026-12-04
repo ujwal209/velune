@@ -1,0 +1,6 @@
+**
+!Dockerfile
+!*.py
+!*.tsv
+!pyproject.toml
+!uv.lock
