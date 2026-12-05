@@ -1079,14 +1079,19 @@ html { scroll-padding-top: 8.6rem; }
 .velune-loading-wordmark { font: 660 clamp(2.8rem, 8vw, 4.75rem)/1 var(--display); letter-spacing: -.08em; }
 .velune-loading-wordmark > span { color: var(--plum); }
 .velune-loading-track { width: 150px; height: 3px; border-radius: 99px; background: var(--lavender); overflow: hidden; }
-.velune-loading-track > span { display: block; width: 40%; height: 100%; border-radius: inherit; background: var(--plum); }
+.velune-loading-track > span { display: block; width: 40%; height: 100%; border-radius: inherit; background: var(--plum); transform: translateX(75%); }
+.admin-route-loading .velune-loading-inline { min-height: clamp(14rem, 52vh, 32rem); margin: 0; background: transparent; }
 .velune-loading p { color: var(--muted); font-size: .85rem; }
 .velune-loading-inline .velune-loading-mark { width: 36px; }
 .velune-loading-inline .velune-loading-mark img { width: 30px; height: 30px; }
 .velune-loading-inline .velune-loading-wordmark { font-size: 1.9rem; }
 .velune-loading-inline .velune-loading-track { width: 100px; }
 @media (prefers-reduced-motion: no-preference) {
-  .velune-loading-screen .velune-loading-brand { animation: content-in .25s ease both; }
+  .velune-loading-track > span { animation: velune-loading-progress 1.1s ease-in-out infinite; }
+}
+@keyframes velune-loading-progress {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
 }
 
 .checkout-save-address { display: grid; gap: .7rem; padding: .9rem; border: 1px solid var(--line); border-radius: 9px; background: var(--soft-surface); }

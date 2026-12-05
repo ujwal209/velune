@@ -1,10 +1,11 @@
 import { HeadContent, Link, Outlet, Scripts, createRootRoute, useRouterState } from '@tanstack/react-router'
 import { domAnimation, LazyMotion, MotionConfig } from 'motion/react'
 import { useState } from 'react'
+import { isAdminPath } from '../admin/path'
 import { loadAccount } from '../api/account'
 import { loadTheme } from '../api/theme'
 import type { Theme } from '../api/theme'
-import { loadAuthAppearance, loadCategories, loadCategoryIcons, loadMarkets, loadProducts } from '../api/store'
+import { loadAuthAppearance, loadStoreCatalog } from '../api/store'
 import { Footer, Header, ShopPanel } from '../shop/components'
 import { CategoryIcons } from '../shop/category-icon'
 import { CatalogAssistant } from '../shop/catalog-assistant'
@@ -16,11 +17,21 @@ import { ShopProvider } from '../shop/state'
 import appCss from '../styles.css?url'
 
 export const Route = createRootRoute({
-  loader: async () => {
-    const [products, marketData, account, categories, theme, categoryIcons, authAppearance] = await Promise.all([
-      loadProducts().catch(() => []), loadMarkets(), loadAccount(), loadCategories().catch(() => []), loadTheme(), loadCategoryIcons().catch(() => ({})), loadAuthAppearance(), 
-    ])
-    return { products, categoryIcons, authAppearance, categories: categories.length ? categories : [...new Set(products.map((product) => product.category))], markets: marketData.markets, country: marketData.selected, cookieChoice: marketData.cookieChoice, account, theme }
+  beforeLoad: ({ location, matches }): { reloadStorefront: boolean } => {
+    const previous = matches[0]?.loaderData
+    const hadStorefront = !!(previous && typeof previous === 'object' && 'storefront' in previous)
+    return { reloadStorefront: !!previous && hadStorefront === isAdminPath(location.pathname) }
+  },
+  shouldReload: ({ context }) => context.reloadStorefront || undefined,
+  loader: {
+    staleReloadMode: 'blocking',
+    handler: async ({ location }) => {
+      if (isAdminPath(location.pathname)) return { theme: await loadTheme() }
+      const [catalog, account, theme, authAppearance] = await Promise.all([
+        loadStoreCatalog(), loadAccount(), loadTheme(), loadAuthAppearance(),
+      ])
+      return { theme, storefront: { ...catalog, account, authAppearance } }
+    },
   },
   head: () => ({
     meta: [
@@ -41,19 +52,20 @@ export const Route = createRootRoute({
 })
 
 function StoreLayout() {
-  const data = Route.useLoaderData()
+  const { storefront } = Route.useLoaderData()
   const pathname = useRouterState({ select: (state) => state.location.pathname })
-  if (pathname === '/admin' || pathname.startsWith('/admin/')) return <Outlet />
+  if (isAdminPath(pathname)) return <Outlet />
+  if (!storefront) return <LoadingScreen />
   return (
-    <CategoryIcons.Provider value={data.categoryIcons}><ShopProvider {...data}>
+    <CategoryIcons.Provider value={storefront.categoryIcons}><ShopProvider {...storefront}>
       <a className="skip-link" href="#main-content">Skip to content</a>
       <Header />
       <Outlet />
       <Footer />
       <ShopPanel />
       <CookieBanner />
-      <CustomerAuthModal appearance={data.authAppearance} />
-      <CatalogAssistant key={data.account?.email ?? 'guest'} />
+      <CustomerAuthModal appearance={storefront.authAppearance} />
+      <CatalogAssistant key={storefront.account?.email ?? 'guest'} />
     </ShopProvider></CategoryIcons.Provider>
   )
 }

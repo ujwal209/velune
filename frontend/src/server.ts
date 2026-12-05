@@ -1,11 +1,12 @@
 import handler, { createServerEntry } from '@tanstack/react-start/server-entry'
+import { isAdminPath } from './admin/path'
 
 export default createServerEntry({
   async fetch(request, options) {
     const url = new URL(request.url)
     const adminHost = process.env.ADMIN_HOST?.trim().toLowerCase()
     const isAdminHost = url.hostname === adminHost || (process.env.NODE_ENV !== 'production' && url.hostname === 'admin.localhost')
-    const adminPath = url.pathname === '/admin' || url.pathname.startsWith('/admin/')
+    const adminPath = isAdminPath(url.pathname)
 
     if (isAdminHost && url.pathname === '/' && (request.method === 'GET' || request.method === 'HEAD')) {
       return new Response(null, { status: 302, headers: { Location: '/admin', 'Cache-Control': 'private, no-store' } })

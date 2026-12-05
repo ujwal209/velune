@@ -153,11 +153,8 @@ export const lookupPostcode = createServerFn()
     '/api/addresses/postal-code?' + new URLSearchParams(data),
   )))
 
-export const loadCategoryIcons = createServerFn().handler(() => api<Record<string, string>>('/api/category-icons'))
-
-export const loadCategories = createServerFn().handler(() => api<string[]>('/api/categories'))
-
-export const loadProducts = createServerFn().handler(() => api<Product[]>('/api/products'))
+const getProducts = () => api<Product[]>('/api/products')
+export const loadProducts = createServerFn().handler(getProducts)
 
 const consentCookie = 'velune_cookie_choice'
 const countryCookie = 'velune_country'
@@ -174,12 +171,21 @@ function writePreference(name: string, value: string, maxAge = preferenceLifetim
   })
 }
 
-export const loadMarkets = createServerFn().handler(async () => {
+export const loadStoreCatalog = createServerFn().handler(async () => {
   setResponseHeader('Cache-Control', 'private, no-store')
-  const markets = await api<Market[]>('/api/markets').catch(() => [defaultMarket])
+  const [products, categories, categoryIcons, markets] = await Promise.all([
+    getProducts().catch(() => []),
+    api<string[]>('/api/categories').catch(() => []),
+    api<Record<string, string>>('/api/category-icons').catch(() => ({})),
+    api<Market[]>('/api/markets').catch(() => [defaultMarket]),
+  ])
   const cookieChoice = readCookieChoice()
   const preference = cookieChoice === 'preferences' ? getCookie(countryCookie) : undefined
-  return { markets, selected: markets.find((market) => market.code === preference)?.code ?? null, cookieChoice }
+  return {
+    products, categoryIcons, markets, cookieChoice,
+    categories: categories.length ? categories : [...new Set(products.map((product) => product.category))],
+    country: markets.find((market) => market.code === preference)?.code ?? null,
+  }
 })
 
 export const setStoreMarket = createServerFn({ method: 'POST' })

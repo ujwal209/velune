@@ -1,8 +1,8 @@
-import { createFileRoute, getRouteApi, Link, useRouter } from '@tanstack/react-router'
+import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
 import { ArrowDown, ArrowUp, Eye, Image, LayoutTemplate, Pencil, Upload, X } from 'lucide-react'
 import { useState } from 'react'
 import { adminAction, adminHomepage, uploadHomepageImage } from '../api/admin'
-import { defaultPromotion } from '../api/store'
+import { defaultPromotion, loadStoreCatalog } from '../api/store'
 import type { HomepagePromotion, HomepageSettings, HomepageShortcut } from '../api/store'
 import { isInStock } from '../shop/catalog'
 import { CategoryIcons } from '../shop/category-icon'
@@ -23,17 +23,18 @@ const destinations = [
   { value: 'offers', label: 'Sale and offers' }, { value: 'in-stock', label: 'In-stock products' },
   { value: 'category', label: 'A category' }, { value: 'product', label: 'A product' }, { value: 'about', label: 'About Velune' },
 ] as const
-const rootRoute = getRouteApi('__root__')
 
 export const Route = createFileRoute('/admin/_secure/homepage')({
-  loader: () => adminHomepage(),
+  loader: async () => {
+    const [settings, catalog] = await Promise.all([adminHomepage(), loadStoreCatalog()])
+    return { settings, catalog }
+  },
   head: () => ({ meta: [{ title: 'Homepage — Velune Admin' }] }),
   component: HomepageEditor,
 })
 
 function HomepageEditor() {
-  const saved = Route.useLoaderData()
-  const data = rootRoute.useLoaderData()
+  const { settings: saved, catalog: data } = Route.useLoaderData()
   const { products, categories } = data
   const router = useRouter()
   const [draft, setDraft] = useState<HomepageSettings>()

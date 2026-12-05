@@ -3,6 +3,8 @@ import { ArrowUpRight, Boxes, ChartColumn, ChevronRight, ClipboardList, Flower2,
 import { useState } from 'react'
 import { adminAction, adminIdentity } from '../api/admin'
 import type { AdminIdentity, AdminPermission } from '../api/admin'
+import { isAdminPath } from '../admin/path'
+import { AdminLoadingScreen, LoadingScreen } from '../shop/loading-screen'
 import { ThemeToggle } from '../shop/theme'
 
 export const Route = createFileRoute('/admin/_secure')({
@@ -15,6 +17,9 @@ export const Route = createFileRoute('/admin/_secure')({
   },
   staleTime: 0,
   preloadStaleTime: 0,
+  pendingComponent: AdminLoadingScreen,
+  pendingMs: 0,
+  pendingMinMs: 0,
   component: AdminLayout,
   errorComponent: () => <main className="frame empty-page"><h1>Admin page unavailable</h1><p>Check your session or try loading the page again.</p><Link to="/admin/login" className="button primary">Admin sign-in</Link></main>,
 })
@@ -60,6 +65,10 @@ function currentNavigation(pathname: string) {
 function AdminLayout() {
   const { admin } = Route.useRouteContext()
   const pathname = useRouterState({ select: (state) => state.location.pathname })
+  const navigating = useRouterState({
+    select: (state) => state.isLoading && isAdminPath(state.location.pathname)
+      && state.location.href !== state.resolvedLocation?.href,
+  })
   const current = currentNavigation(pathname)
   const visible = navigation.map(({ name, links }) => ({
     name, links: links.filter((link) => canSee(admin, 'permission' in link ? link.permission : undefined)),
@@ -92,7 +101,7 @@ function AdminLayout() {
         <nav id="admin-sidebar-nav" className="admin-nav" aria-label="Admin navigation">
           {visible.map(({ name, links }) => <section className="admin-nav-group" key={name} aria-labelledby={'admin-nav-' + name}>
             <h2 id={'admin-nav-' + name}>{name}</h2>
-            {links.map(({ label, icon: Icon, options }) => <Link key={label} {...options} onClick={() => setMenuOpen(false)}>
+            {links.map(({ label, icon: Icon, options }) => <Link key={label} {...options} preload={false} onClick={() => setMenuOpen(false)}>
               <Icon size={17} aria-hidden="true" /><span>{label}</span><ChevronRight className="admin-nav-indicator" size={14} aria-hidden="true" />
             </Link>)}
           </section>)}
@@ -108,7 +117,7 @@ function AdminLayout() {
         <header className="admin-topbar"><span className="admin-breadcrumb">Store admin <ChevronRight size={14} aria-hidden="true" /> <strong>{section}</strong></span><div className="admin-topbar-controls"><ThemeToggle /></div></header>
         <main id="admin-content" className="admin-main">
           {error && <p className="error" role="alert">{error}</p>}
-          <Outlet />
+          {navigating ? <div className="admin-route-loading"><LoadingScreen inline message={'Loading ' + section.toLowerCase()} /></div> : <Outlet />}
         </main>
       </div>
     </div>
